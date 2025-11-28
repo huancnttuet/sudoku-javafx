@@ -1,0 +1,287 @@
+@startuml Sudoku_Class_Diagram
+
+' ===================================================
+' Sudoku Solver Application - UML Class Diagram
+' ===================================================
+
+skinparam classAttributeIconSize 0
+skinparam roundcorner 10
+skinparam shadowing false
+skinparam backgroundColor #FEFEFE
+skinparam packageStyle rectangle
+
+' Colors
+skinparam class {
+    BackgroundColor<<Application>> #E8F4F8
+    BackgroundColor<<Model>> #FFE4B5
+    BackgroundColor<<Controller>> #D4F1D4
+    BackgroundColor<<JavaFX>> #E6E6FA
+    BorderColor #333333
+    ArrowColor #666666
+}
+
+' ===================================================
+' Package: com.sudoku (Application Layer)
+' ===================================================
+package com.sudoku <<Application>> {
+    class SudokuApplication <<Application>> {
+        ' Main entry point
+        + {static} main(args: String[]): void
+        + start(primaryStage: Stage): void
+    }
+}
+
+' ===================================================
+' Package: com.sudoku.model (Domain Model)
+' ===================================================
+package com.sudoku.model <<Model>> {
+    
+    class SudokuBoard <<Model>> {
+        ' Constants
+        - {static} SIZE: int = 9
+        - {static} SUBGRID_SIZE: int = 3
+        - {static} EMPTY: int = 0
+        
+        ' Attributes
+        - board: int[][]
+        
+        ' Constructors
+        + SudokuBoard()
+        + SudokuBoard(initialBoard: int[][])
+        
+        ' Public Methods
+        + getCell(row: int, col: int): int
+        + setCell(row: int, col: int, value: int): void
+        + isValid(row: int, col: int, value: int): boolean
+        + isEmpty(row: int, col: int): boolean
+        + clear(): void
+        + clone(): SudokuBoard
+        + isSolved(): boolean
+        + getBoard(): int[][]
+        + toString(): String
+        + {static} getSize(): int
+        
+        ' Private Methods
+        - validatePosition(row: int, col: int): void
+    }
+    
+    class SudokuSolver <<Model>> {
+        ' Constants
+        - {static} SIZE: int = 9
+        - {static} EMPTY: int = 0
+        
+        ' Attributes
+        - solvingTimeNanos: long
+        - recursiveCalls: int
+        
+        ' Public Methods
+        + solve(board: SudokuBoard): boolean
+        + isValidBoard(board: SudokuBoard): boolean
+        + hasSolution(board: SudokuBoard): boolean
+        + getSolvingTimeMillis(): double
+        + getSolvingTimeNanos(): long
+        + getRecursiveCalls(): int
+        + getPerformanceInfo(): String
+        
+        ' Private Methods
+        - solveBacktracking(board: SudokuBoard, row: int, col: int): boolean
+        - findEmptyCell(board: SudokuBoard): int[]
+        - logPerformance(): void
+    }
+    
+    class SamplePuzzles <<Model>> {
+        ' Static Constants
+        + {static} EASY_PUZZLE: int[][]
+        + {static} MEDIUM_PUZZLE: int[][]
+        + {static} HARD_PUZZLE: int[][]
+        + {static} EMPTY_BOARD: int[][]
+        
+        ' Static Methods
+        + {static} getEasy(): int[][]
+        + {static} getMedium(): int[][]
+        + {static} getHard(): int[][]
+        + {static} getEmpty(): int[][]
+    }
+}
+
+' ===================================================
+' Package: com.sudoku.controller (UI Controller)
+' ===================================================
+package com.sudoku.controller <<Controller>> {
+    
+    class SudokuController <<Controller>> {
+        ' FXML Components
+        - sudokuGrid: GridPane
+        - solveButton: Button
+        - generateButton: Button
+        - resetButton: Button
+        - statusLabel: Label
+        - performanceLabel: Label
+        
+        ' Application Components
+        - cells: TextField[][]
+        - sudokuBoard: SudokuBoard
+        - solver: SudokuSolver
+        - initialBoard: int[][]
+        
+        ' Lifecycle
+        + initialize(): void
+        
+        ' UI Creation
+        - createSudokuGrid(): void
+        - getCellStyle(row: int, col: int): String
+        - setupEventHandlers(): void
+        
+        ' Puzzle Management
+        - loadSamplePuzzle(): void
+        - generateRandomPuzzle(): void
+        - generateCompleteSudoku(row: int, col: int): boolean
+        - removeRandomCells(cellsToKeep: int): void
+        
+        ' Solver Actions
+        - solvePuzzle(): void
+        - readBoardFromUI(): boolean
+        - displaySolution(): void
+        
+        ' User Actions
+        - resetToInitial(): void
+        - setButtonsDisabled(disabled: boolean): void
+        - showAlert(title: String, content: String, type: AlertType): void
+    }
+}
+
+' ===================================================
+' JavaFX Framework (External)
+' ===================================================
+package javafx <<JavaFX>> {
+    abstract class Application <<JavaFX>> {
+        + {abstract} start(primaryStage: Stage): void
+        + {static} launch(args: String[]): void
+    }
+}
+
+' ===================================================
+' Relationships
+' ===================================================
+
+' Inheritance
+SudokuApplication --|> Application : <<extends>>
+
+' Application uses Controller
+SudokuApplication ..> SudokuController : <<loads via FXML>>
+
+' Controller uses Models
+SudokuController o-- SudokuBoard : owns
+SudokuController o-- SudokuSolver : owns
+SudokuController ..> SamplePuzzles : <<uses>>
+
+' Solver works with Board
+SudokuSolver --> SudokuBoard : solves
+
+' ===================================================
+' Notes and Annotations
+' ===================================================
+
+note right of SudokuBoard
+    <b>Model Class</b>
+    ──────────────
+    Đại diện cho bảng Sudoku 9x9
+    
+    <b>Validation Rules:</b>
+    • Kiểm tra hàng (row)
+    • Kiểm tra cột (column)
+    • Kiểm tra khối 3x3 (subgrid)
+    
+    <b>Key Features:</b>
+    • Immutable operations
+    • Clone support
+    • Input validation
+end note
+
+note right of SudokuSolver
+    <b>Algorithm Engine</b>
+    ──────────────
+    Giải Sudoku bằng thuật toán
+    <b>Backtracking</b> đệ quy
+    
+    <b>Performance Tracking:</b>
+    • Thời gian giải (nanos)
+    • Số lần đệ quy
+    
+    <b>Algorithm Steps:</b>
+    1. Tìm ô trống
+    2. Thử số 1-9
+    3. Kiểm tra hợp lệ
+    4. Đệ quy hoặc backtrack
+end note
+
+note bottom of SudokuController
+    <b>MVC Controller</b>
+    ──────────────
+    Quản lý UI và business logic
+    
+    <b>Main Features:</b>
+    • Tạo đề bài ngẫu nhiên
+    • Giải Sudoku tự động
+    • Reset về trạng thái ban đầu
+    • Hiển thị performance metrics
+    
+    <b>UI Components:</b>
+    • 9x9 TextField grid
+    • 3 action buttons
+    • Status & performance labels
+end note
+
+note top of SamplePuzzles
+    <b>Utility Class</b>
+    Static puzzle templates
+    for quick testing
+end note
+
+note as DesignPatterns
+    <b>Design Patterns Used:</b>
+    ════════════════════
+    
+    1. <b>MVC Pattern</b>
+       • Model: SudokuBoard, SudokuSolver
+       • View: sudoku.fxml
+       • Controller: SudokuController
+    
+    2. <b>Utility Pattern</b>
+       • SamplePuzzles (static methods)
+    
+    3. <b>Algorithm Strategy</b>
+       • Backtracking (extensible)
+end note
+
+DesignPatterns .. SudokuController
+DesignPatterns .. SudokuBoard
+DesignPatterns .. SudokuSolver
+
+' ===================================================
+' Legend
+' ===================================================
+
+legend right
+    <b>UML Class Diagram Legend</b>
+    ═══════════════════════
+    
+    <b>Access Modifiers:</b>
+    + Public
+    - Private
+    # Protected
+    
+    <b>Relationships:</b>
+    ──|> Inheritance
+    ──o  Composition
+    ──>  Association
+    ..>  Dependency
+    
+    <b>Color Coding:</b>
+    <color:#E8F4F8>██</color> Application Layer
+    <color:#FFE4B5>██</color> Domain Model
+    <color:#D4F1D4>██</color> UI Controller
+    <color:#E6E6FA>██</color> External Framework
+endlegend
+
+@enduml
